@@ -31,9 +31,13 @@ case "${1:-}" in
 		exec /usr/libexec/cheip/j2-update
 		;;
 	channel)
-		# one update channel on this port
-		echo "channel: only stable on the J2 Pro" >&2
-		exit 1
+		# Update channel from Settings: stable (everyone) or test (new
+		# Cheip versions, tried on a few phones first). Both are this
+		# port's signed releases; only the manifest differs
+		case "${2:-}" in stable|test) ;; *) echo "usage: channel stable|test" >&2; exit 2 ;; esac
+		mkdir -p /etc/cheip
+		echo "$2" > /etc/cheip/channel
+		printf '{"manifest":"https://raw.githubusercontent.com/Kyoto-v1/j2pro-port/main/ota/%s/manifest.json"}\n' "$2" > /etc/cheip/update.json
 		;;
 	i2cscan)
 		# J2 Pro: reading every address on every I2C bus upsets the
