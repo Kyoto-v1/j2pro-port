@@ -11,6 +11,14 @@ on:
         description: "What is new (users see this in System update)"
         required: false
         default: "Fixes and improvements"
+      channel:
+        description: "stable = every phone, test = only phones set to the test channel in Settings"
+        required: false
+        type: choice
+        options:
+          - stable
+          - test
+        default: stable
       cheip_ref:
         description: "Cheip OS commit or branch to build"
         required: false
@@ -49,6 +57,10 @@ jobs:
       - name: J2 Pro patch - Samsung Home key sends KEY_HOMEPAGE (172)
         run: |
           cd cheip/shell/src
+          # Cheip 0.6.43+ knows KEY_HOMEPAGE itself (Galaxy Tab 3): nothing to add
+          if grep -q "pub const KEY_HOMEPAGE" evdev_lite.rs; then
+            echo "upstream already handles KEY_HOMEPAGE"; grep -n "KEY_HOMEPAGE" keys.rs; exit 0
+          fi
           sed -i 's/^pub const KEY_HOME: u16 = 102;/pub const KEY_HOME: u16 = 102;\npub const KEY_HOMEPAGE: u16 = 172;/' evdev_lite.rs
           sed -i 's/use crate::evdev_lite::{enumerate, EV_KEY, KEY_APPSELECT, KEY_BACK, KEY_HOME, /use crate::evdev_lite::{enumerate, EV_KEY, KEY_APPSELECT, KEY_BACK, KEY_HOME, KEY_HOMEPAGE, /' keys.rs
           sed -i 's/|| dev.has_key(KEY_HOME) ||/|| dev.has_key(KEY_HOME) || dev.has_key(KEY_HOMEPAGE) ||/' keys.rs
@@ -165,8 +177,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ inputs.notes }}
         run: |
-          gh release create "j2-$VER" j2-update.tar.gz j2-update.tar.gz.sig \
-            --title "Cheip OS J2 Pro $VER" --notes "$NOTES"
+          PRE=""; [ "${{ inputs.channel }}" = "test" ] && PRE="--prerelease"
+          gh release create "j2-$VER" j2-update.tar.gz j2-update.tar.gz.sig $PRE \
+            --title "Cheip OS J2 Pro $VER (${{ inputs.channel }})" --notes "$NOTES"
 
       - name: Tell the phones (manifest)
         env:
@@ -174,11 +187,11 @@ jobs:
         run: |
           SHA=$(sha256sum j2-update.tar.gz | cut -d' ' -f1)
           BASE="https://github.com/${{ github.repository }}/releases/download/j2-$VER"
-          mkdir -p ota/stable
-          python3 -c 'import json,os,sys; json.dump({"version":os.environ["VER"],"notes":os.environ["NOTES"],"devices":["qcom,msm8917"],"url":sys.argv[1]+"/j2-update.tar.gz","sig":sys.argv[1]+"/j2-update.tar.gz.sig","sha256":sys.argv[2]}, open("ota/stable/manifest.json","w"), indent=1)' "$BASE" "$SHA"
-          cat ota/stable/manifest.json
+          export CH="${{ inputs.channel || 'stable' }}"; mkdir -p "ota/$CH"
+          python3 -c 'import json,os,sys; json.dump({"version":os.environ["VER"],"notes":os.environ["NOTES"],"devices":["qcom,msm8917"],"url":sys.argv[1]+"/j2-update.tar.gz","sig":sys.argv[1]+"/j2-update.tar.gz.sig","sha256":sys.argv[2]}, open("ota/"+os.environ["CH"]+"/manifest.json","w"), indent=1)' "$BASE" "$SHA"
+          cat "ota/$CH/manifest.json"
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add ota/stable/manifest.json
-          git commit -m "OTA $VER"
+          git add "ota/$CH/manifest.json"
+          git commit -m "OTA $VER ($CH)"
           git push
