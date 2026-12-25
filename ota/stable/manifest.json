@@ -1,10 +1,10 @@
 {
- "version": "0.6.40-j2.3",
- "notes": "Fixes and improvements",
+ "version": "0.6.46-j2.4",
+ "notes": "Cheip OS 0.6.46: new notification panel, keyboard accents, screenshots, camera zoom, SMS fixes",
  "devices": [
   "qcom,msm8917"
  ],
- "url": "https://github.com/Kyoto-v1/j2pro-port/releases/download/j2-0.6.40-j2.3/j2-update.tar.gz",
- "sig": "https://github.com/Kyoto-v1/j2pro-port/releases/download/j2-0.6.40-j2.3/j2-update.tar.gz.sig",
- "sha256": "aa404da057f7b22f5b45ef365af770399436692c0eac4b8437687f98400c436b"
+ "url": "https://github.com/Kyoto-v1/j2pro-port/releases/download/j2-0.6.46-j2.4/j2-update.tar.gz",
+ "sig": "https://github.com/Kyoto-v1/j2pro-port/releases/download/j2-0.6.46-j2.4/j2-update.tar.gz.sig",
+ "sha256": "0dbe0c9f910aacad92d4234ef2163227a606d08db3223d604c27a297bca0f6ce"
 }
